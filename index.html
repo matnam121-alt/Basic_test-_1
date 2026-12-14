@@ -79,6 +79,14 @@ textarea.no{border-color:var(--no);box-shadow:0 0 0 2px var(--no)}
 .nav button.alt{background:transparent;color:var(--pri)}
 .nav button:disabled{opacity:.35;cursor:default}
 .nav .pg{color:var(--sub);font-size:.9rem;min-width:4.5em;text-align:center}
+#ins{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:3px solid var(--pri);padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(0,0,0,.25)}
+#ins[hidden]{display:none}
+#ins>div{max-width:640px;margin:0 auto}
+#ins b{font-size:1.1rem;display:block;margin-bottom:6px}
+#ins p,#ins ol{margin:0 0 12px;color:var(--sub)}
+#ins ol{padding-left:1.3em}
+#ins .r{display:flex;gap:10px}
+#ins .r .btn{text-align:center;margin:0;flex:1}
 </style>
 </head>
 <body>
@@ -151,10 +159,12 @@ function home() {
     <button class="btn" data-m="mc">객관식으로 풀기<small>보기 4개 중 정답 고르기</small></button>
     <button class="btn" data-m="typed">주관식으로 풀기<small>직접 입력하고 자동 채점</small></button>
     <label class="chk"><input type="checkbox" id="shuf"> 문제 순서 섞기 (기본: 1번부터 순서대로)</label>
+    ${standalone() ? '' : '<button class="btn alt" id="ib" style="margin-bottom:10px">바탕화면에 설치하기<small>홈 화면에 시험공부 아이콘 만들기</small></button>'}
     ${last.length ? `<button class="btn alt" id="rw">지난번 틀린 문제만 다시 (${last.length}개)<small>객관식으로 시작합니다</small></button>` : ''}`;
   bindFont();
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m));
   if ($('rw')) $('rw').onclick = () => start('mc', last);
+  if ($('ib')) $('ib').onclick = () => openIns(true);
 }
 
 function peekHTML(q) {
@@ -277,8 +287,41 @@ function end() {
   $('hm').onclick = home;
 }
 
+// ---- 설치 안내 ----
+let deferred = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const insBox = document.createElement('div'); insBox.id = 'ins'; insBox.hidden = true; document.body.appendChild(insBox);
+function closeIns(remember) { insBox.hidden = true; if (remember) store.set('insNo', Date.now()); }
+function openIns(force) {
+  if (standalone()) return;
+  if (!force) { const t = store.get('insNo'); if (t && Date.now() - t < 7 * 864e5) return; }
+  let html;
+  if (deferred) {
+    html = `<b>바탕화면에 앱을 설치하시겠습니까?</b><p>홈 화면에 '시험공부' 아이콘이 생기고, 인터넷 없이도 쓸 수 있어요.</p>
+      <div class="r"><button class="btn alt" id="insNo">아니오</button><button class="btn" id="insYes">예, 설치</button></div>`;
+  } else if (isIOS) {
+    html = `<b>아이폰은 직접 한 번만 추가하면 돼요</b>
+      <ol><li>Safari 화면 아래(또는 위)의 <b style="display:inline;font-size:1em">공유 버튼</b>(네모에 위쪽 화살표)을 누르세요</li><li>'홈 화면에 추가'를 누르세요</li><li>오른쪽 위 '추가'를 누르면 끝!</li></ol>
+      <div class="r"><button class="btn alt" id="insNo">다음에</button><button class="btn" id="insOk">확인</button></div>`;
+  } else if (force) {
+    html = `<b>설치 방법</b><p>브라우저 메뉴(⋮ 또는 ≡)에서 '앱 설치' 또는 '홈 화면에 추가'를 눌러 주세요.</p>
+      <div class="r"><button class="btn" id="insOk">확인</button></div>`;
+  } else return;
+  insBox.innerHTML = '<div>' + html + '</div>'; insBox.hidden = false;
+  if ($('insNo')) $('insNo').onclick = () => closeIns(true);
+  if ($('insOk')) $('insOk').onclick = () => closeIns(false);
+  if ($('insYes')) $('insYes').onclick = async () => {
+    const d = deferred; deferred = null; closeIns(false);
+    try { d.prompt(); await d.userChoice; } catch (e) {}
+  };
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; openIns(); });
+window.addEventListener('appinstalled', () => closeIns(false));
+
 home();
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (isIOS) setTimeout(() => openIns(), 1200);
 </script>
 </body>
 </html>
