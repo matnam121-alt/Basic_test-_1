@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>성경 암기 퀴즈</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#24364d">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--tx:#18202b;--sub:#5d6b7c;--pri:#24364d;--on:#fff;--ok:#16794a;--okbg:#e3f4ea;--no:#b3392b;--nobg:#fbe8e5;--bd:#cfd6df;box-sizing:border-box}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#19212b;--tx:#e9edf2;--sub:#97a4b3;--pri:#8fb4e0;--on:#10151c;--ok:#5bc58b;--okbg:#16301f;--no:#f08a7d;--nobg:#3a1d19;--bd:#2d3846}}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.6 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:8px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--sub);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:0 0 14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{display:block;width:100%;padding:14px 16px;border-radius:10px;border:1px solid var(--pri);background:var(--pri);color:var(--on);font-weight:600;text-align:left}
+.btn.alt{background:transparent;color:var(--pri)}
+.btn small{display:block;font-weight:400;opacity:.8}
+.btn+.btn{margin-top:10px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.bar{display:flex;justify-content:space-between;color:var(--sub);font-size:.9rem;margin-bottom:8px}
+.track{height:4px;background:var(--bd);border-radius:2px;margin-bottom:18px}
+.track i{display:block;height:100%;background:var(--pri);border-radius:2px}
+.prompt{font-size:1.1rem;font-weight:600;margin:0 0 16px;word-break:keep-all}
+.opt{display:block;width:100%;text-align:left;padding:12px 14px;border:1px solid var(--bd);border-radius:10px;background:var(--card);margin-bottom:10px;word-break:keep-all}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.no{border-color:var(--no);background:var(--nobg)}
+.opt:disabled{cursor:default;color:var(--tx)}
+label.f{display:block;font-weight:600;margin:12px 0 4px}
+textarea{width:100%;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:10px;min-height:48px;resize:vertical}
+.res{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.res.ok{border-color:var(--ok);background:var(--okbg)}
+.res.no{border-color:var(--no);background:var(--nobg)}
+.res b{display:block}
+.res .row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.res .tog{font-size:.85rem;border:1px solid var(--bd);background:var(--card);border-radius:6px;padding:2px 8px}
+.mine{color:var(--sub);font-size:.92rem}
+.score{font-size:2.2rem;font-weight:700;margin:4px 0 14px}
+.chk{display:flex;gap:8px;align-items:center;margin:12px 0;color:var(--sub)}
+.chk input{width:18px;height:18px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="questions.js"></script>
+<script>
+const Q = window.QUESTIONS || [];
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = s => String(s).replace(/시대/g, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase();
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const compose = q => q.parts.map(p => (p.q ? p.q + ': ' : '') + p.a).join(' / ');
+const LABELS = '①②③④⑤⑥⑦⑧⑨⑩';
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+
+function bigrams(s) { const r = []; for (let i = 0; i < s.length - 1; i++) r.push(s.slice(i, i + 2)); return r; }
+function dice(a, b) {
+  const x = bigrams(a), y = bigrams(b); if (!x.length || !y.length) return a === b ? 1 : 0;
+  let hit = 0; const pool = y.slice();
+  x.forEach(g => { const i = pool.indexOf(g); if (i > -1) { hit++; pool.splice(i, 1); } });
+  return 2 * hit / (x.length + y.length);
+}
+function gradePart(part, input) {
+  const t = norm(input); if (!t) return false;
+  if (part.k && part.k.length) return part.k.every(k => t.includes(norm(k)));
+  return dice(t, norm(part.a)) >= 0.6;
+}
+
+let S = {};
+function start(mode, ids) {
+  let list = ids ? ids.map(i => Q[i]).filter(Boolean) : Q.slice();
+  list = list.map(q => ({ q, id: Q.indexOf(q) }));
+  const sh = document.getElementById('shuf');
+  if (sh && sh.checked) list = shuffle(list);
+  S = { mode, list, i: 0, score: 0, wrong: [] };
+  show();
+}
+
+function home() {
+  const last = store.get('wrong') || [];
+  app.innerHTML = `
+    <h1>성경 암기 퀴즈</h1>
+    <p class="sub">문제 ${Q.length}개 · 인터넷 없이도 풀 수 있어요</p>
+    <button class="btn" data-m="mc">객관식으로 풀기<small>보기 4개 중 정답 고르기</small></button>
+    <button class="btn" data-m="typed">주관식으로 풀기<small>직접 입력하고 자동 채점</small></button>
+    <label class="chk"><input type="checkbox" id="shuf"> 문제 순서 섞기 (기본: 1번부터 순서대로)</label>
+    ${last.length ? `<button class="btn alt" id="rw">지난번 틀린 문제만 다시 (${last.length}개)<small>객관식으로 시작합니다</small></button>` : ''}`;
+  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m));
+  const rw = document.getElementById('rw'); if (rw) rw.onclick = () => start('mc', last);
+}
+
+function head() {
+  const n = S.list.length;
+  return `<div class="bar"><span>${S.i + 1} / ${n}</span><span>정답 ${S.score}</span></div>
+    <div class="track"><i style="width:${S.i / n * 100}%"></i></div>`;
+}
+
+function show() {
+  if (S.i >= S.list.length) return end();
+  const { q } = S.list[S.i];
+  if (S.mode === 'mc') showMC(q); else showTyped(q);
+  window.scrollTo(0, 0);
+}
+
+function showMC(q) {
+  const right = compose(q);
+  let wrong = (q.wrong || []).slice(0, 3);
+  const others = shuffle(Q.filter(x => x !== q).map(compose).filter(t => t !== right && !wrong.includes(t)));
+  while (wrong.length < 3 && others.length) wrong.push(others.shift());
+  const opts = shuffle([right, ...wrong]);
+  app.innerHTML = head() + `<div class="card"><p class="prompt">${esc(q.p)}</p><div id="o">${opts.map((t, i) => `<button class="opt" data-i="${i}">${esc(t)}</button>`).join('')}</div><div id="nx"></div></div>`;
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const ok = opts[b.dataset.i] === right;
+    app.querySelectorAll('.opt').forEach(x => { x.disabled = true; if (opts[x.dataset.i] === right) x.classList.add('ok'); });
+    if (!ok) b.classList.add('no');
+    next(ok);
+  });
+}
+
+function next(ok, label) {
+  if (ok) S.score++; else S.wrong.push(S.list[S.i].id);
+  const last = S.i + 1 >= S.list.length;
+  const el = document.getElementById('nx');
+  el.innerHTML = `<button class="btn" id="go">${last ? '결과 보기' : '다음 문제'}</button>`;
+  document.getElementById('go').onclick = () => { S.i++; show(); };
+  document.getElementById('go').focus();
+}
+
+function showTyped(q) {
+  app.innerHTML = head() + `<div class="card"><p class="prompt">${esc(q.p)}</p>
+    ${q.parts.map((p, i) => `<label class="f" for="a${i}">${q.parts.length > 1 ? LABELS[i] + ' ' : ''}${esc(p.q)}</label><textarea id="a${i}" rows="1"></textarea>`).join('')}
+    <div style="margin-top:16px" id="nx"><button class="btn" id="chk">채점하기</button></div></div>`;
+  document.getElementById('a0').focus();
+  document.getElementById('chk').onclick = () => {
+    const marks = q.parts.map((p, i) => gradePart(p, document.getElementById('a' + i).value));
+    const inputs = q.parts.map((p, i) => document.getElementById('a' + i).value.trim());
+    const draw = () => {
+      const all = marks.every(Boolean);
+      document.getElementById('nx').innerHTML = q.parts.map((p, i) => `
+        <div class="res ${marks[i] ? 'ok' : 'no'}"><div class="row"><b>${q.parts.length > 1 ? LABELS[i] + ' ' : ''}${esc(p.q)} ${marks[i] ? '· 정답' : '· 오답'}</b>
+        <button class="tog" data-i="${i}">${marks[i] ? '틀림으로 바꾸기' : '맞음으로 바꾸기'}</button></div>
+        <div>${esc(p.a)}</div><div class="mine">내 답: ${esc(inputs[i]) || '(비어 있음)'}</div></div>`).join('') +
+        `<button class="btn" id="go">${S.i + 1 >= S.list.length ? '결과 보기' : '다음 문제'}</button>`;
+      document.querySelectorAll('.tog').forEach(b => b.onclick = () => { marks[b.dataset.i] = !marks[b.dataset.i]; draw(); });
+      document.getElementById('go').onclick = () => { if (marks.every(Boolean)) S.score++; else S.wrong.push(S.list[S.i].id); S.i++; show(); };
+    };
+    q.parts.forEach((p, i) => document.getElementById('a' + i).disabled = true);
+    draw();
+  };
+}
+
+function end() {
+  store.set('wrong', S.wrong);
+  const n = S.list.length;
+  app.innerHTML = `<h1>결과</h1><div class="score">${S.score} / ${n}</div>
+    ${S.wrong.length ? `<button class="btn" id="rw">틀린 문제만 다시 (${S.wrong.length}개)<small>같은 방식으로 이어서 풉니다</small></button>` : '<p class="sub">전부 맞혔어요.</p>'}
+    <button class="btn alt" id="hm">처음으로</button>`;
+  const rw = document.getElementById('rw'); if (rw) rw.onclick = () => start(S.mode, S.wrong);
+  document.getElementById('hm').onclick = home;
+}
+
+home();
+if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

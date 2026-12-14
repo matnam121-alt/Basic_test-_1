@@ -1,0 +1,13 @@
+{
+  "name": "성경 암기 퀴즈",
+  "short_name": "성경퀴즈",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#24364d",
+  "theme_color": "#24364d",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
