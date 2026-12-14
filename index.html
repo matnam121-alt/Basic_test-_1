@@ -43,6 +43,9 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px 14px;border:2px solid var(--bd);border-radius:12px;background:var(--card);margin-bottom:10px;word-break:keep-all}
 .num{flex:none;width:2em;height:2em;border-radius:50%;border:2px solid var(--pri);display:grid;place-items:center;font-weight:700;font-size:.9rem;color:var(--pri)}
 .txt{flex:1}
+.ln{display:block}
+.ln+.ln{margin-top:5px}
+.ln b{font-weight:700}
 .tag{display:block;margin-top:6px;font-weight:700;font-size:.92rem}
 .opt:disabled{cursor:default;color:var(--tx)}
 .opt.ok{border-color:var(--ok);background:var(--okbg);box-shadow:0 0 0 2px var(--ok)}
@@ -100,6 +103,10 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const norm = s => String(s).replace(/시대/g, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase();
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const compose = q => q.parts.map(p => (p.q ? p.q + ': ' : '') + p.a).join(' / ');
+const fmt = t => {
+  const segs = t.indexOf(' / ') > -1 ? t.split(' / ') : t.split(' → ').map((s, i) => (i ? '→ ' : '') + s);
+  return segs.map(s => { const m = s.match(/^(.{1,12}?): (.*)$/); return '<span class="ln">' + (m ? '<b>' + esc(m[1]) + ':</b> ' + esc(m[2]) : esc(s)) + '</span>'; }).join('');
+};
 const LABELS = '①②③④⑤⑥⑦⑧⑨⑩';
 const svg = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICL = svg('M15 5l-7 7 7 7'), ICR = svg('M9 5l7 7-7 7');
@@ -227,7 +234,7 @@ function showMC(q) {
       else if (i === st.pick) { c += ' no'; tag = '✗ 내가 고른 답 (오답)'; }
       else c += ' dim';
     }
-    return `<button class="${c}" data-i="${i}" ${done ? 'disabled' : ''} aria-label="${i + 1}번"><span class="num">${i + 1}</span><span class="txt">${esc(t)}${tag ? `<span class="tag">${tag}</span>` : ''}</span></button>`;
+    return `<button class="${c}" data-i="${i}" ${done ? 'disabled' : ''} aria-label="${i + 1}번"><span class="num">${i + 1}</span><span class="txt">${fmt(t)}${tag ? `<span class="tag">${tag}</span>` : ''}</span></button>`;
   }).join('');
   frame(q, `<div class="card">${banner}<p class="prompt">${esc(q.p)}</p>${opts}</div>`, false);
   app.querySelectorAll('.opt').forEach(b => b.onclick = () => { st.pick = +b.dataset.i; show(); });
