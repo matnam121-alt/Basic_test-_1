@@ -116,7 +116,7 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-const cfg = Object.assign({ fs: 17, live: true, peek: false }, store.get('cfg') || {});
+const cfg = Object.assign({ fs: 17, live: true, peek: false, auto: true }, store.get('cfg') || {});
 const mc = Object.assign({ count: 4, correctFirst: false }, window.MC_CONFIG || {});
 const saveCfg = () => store.set('cfg', cfg);
 const applyFs = () => { document.documentElement.style.fontSize = cfg.fs + 'px'; };
@@ -141,6 +141,7 @@ function info(part, input) {
 }
 
 let S = {};
+let autoTimer = null;
 const isOk = i => {
   const s = S.st[i]; if (!s) return false;
   return S.mode === 'mc' ? (s.pick !== null && s.opts[s.pick] === s.right) : !!(s.marks && s.marks.every(Boolean));
@@ -148,6 +149,7 @@ const isOk = i => {
 const score = () => S.list.reduce((n, _, i) => n + (isOk(i) ? 1 : 0), 0);
 
 function start(mode, ids) {
+  clearTimeout(autoTimer);
   let list = (ids ? ids.map(i => Q[i]) : Q.slice()).filter(Boolean).map(q => ({ q, id: Q.indexOf(q) }));
   const sh = $('shuf');
   if (sh && sh.checked) list = shuffle(list);
@@ -169,6 +171,7 @@ const rangeIds = () => { const [a, b] = rangeVals(); return Array.from({ length:
 function rangeInfo() { const [a, b] = rangeVals(); $('rinfo').textContent = (a === 1 && b === Q.length) ? `전체 ${Q.length}문제` : `${a}번 ~ ${b}번 · ${b - a + 1}문제`; }
 
 function home() {
+  clearTimeout(autoTimer);
   const last = store.get('wrong') || [];
   app.innerHTML = `
     <div class="tools"><span class="grow"></span>${fontChips}</div>
@@ -203,6 +206,7 @@ function frame(q, inner, typed) {
     <div class="tools"><button class="chip" id="home" aria-label="처음으로">⌂ 처음</button><span class="grow"></span>${fontChips}</div>
     <div class="tools">
       ${typed ? `<button class="chip ${cfg.live ? 'on' : ''}" id="tl" aria-pressed="${cfg.live}">실시간 검사 ${cfg.live ? 'ON' : 'OFF'}</button>` : ''}
+      ${typed ? '' : `<button class="chip ${cfg.auto ? 'on' : ''}" id="ta" aria-pressed="${cfg.auto}">정답 시 자동 넘김 ${cfg.auto ? 'ON' : 'OFF'}</button>`}
       <button class="chip ${cfg.peek ? 'on' : ''}" id="tp" aria-pressed="${cfg.peek}">정답 칸 ${cfg.peek ? 'ON' : 'OFF'}</button>
     </div>
     <div class="bar"><span>${S.list[S.i].id + 1}번 문제 (${S.i + 1}/${n})</span><span>정답 ${score()}개</span></div>
@@ -218,11 +222,13 @@ function frame(q, inner, typed) {
   $('home').onclick = () => { if (confirm('처음 화면으로 나갈까요? 지금까지 푼 기록은 사라져요.')) home(); };
   $('tp').onclick = () => { cfg.peek = !cfg.peek; saveCfg(); $('pk').hidden = !cfg.peek; $('tp').classList.toggle('on', cfg.peek); $('tp').textContent = '정답 칸 ' + (cfg.peek ? 'ON' : 'OFF'); $('tp').setAttribute('aria-pressed', cfg.peek); };
   if (typed) $('tl').onclick = () => { cfg.live = !cfg.live; saveCfg(); $('tl').classList.toggle('on', cfg.live); $('tl').textContent = '실시간 검사 ' + (cfg.live ? 'ON' : 'OFF'); $('tl').setAttribute('aria-pressed', cfg.live); updateLive(q); };
+  if (!typed) $('ta').onclick = () => { cfg.auto = !cfg.auto; saveCfg(); clearTimeout(autoTimer); if (S.st[S.i]) S.st[S.i].hint = false; show(); };
   $('pv').onclick = () => go(-1);
   $('nx').onclick = () => go(1);
 }
 
 function go(d) {
+  clearTimeout(autoTimer); if (S.st[S.i]) S.st[S.i].hint = false;
   const n = S.i + d; if (n < 0) return;
   S.i = n;
   if (S.i >= S.list.length) end(); else show();
@@ -245,7 +251,7 @@ function showMC(q) {
     st = S.st[S.i] = { opts: mc.correctFirst ? [right, ...wrong] : shuffle([right, ...wrong]), right, pick: null };
   }
   const done = st.pick !== null, ok = isOk(S.i), rn = st.opts.indexOf(st.right) + 1;
-  const banner = !done ? '' : ok ? '<div class="banner ok">✓ 정답입니다!</div>' : `<div class="banner no">✗ 오답입니다 · 정답은 ${rn}번</div>`;
+  const banner = !done ? '' : ok ? `<div class="banner ok">✓ 정답입니다!${st.hint ? ' <small style="font-weight:400">잠시 후 다음 문제로 넘어가요</small>' : ''}</div>` : `<div class="banner no">✗ 오답입니다 · 정답은 ${rn}번</div>`;
   const opts = st.opts.map((t, i) => {
     let c = 'opt', tag = '';
     if (done) {
@@ -256,7 +262,10 @@ function showMC(q) {
     return `<button class="${c}" data-i="${i}" ${done ? 'disabled' : ''} aria-label="${i + 1}번"><span class="num">${i + 1}</span><span class="txt">${fmt(t)}${tag ? `<span class="tag">${tag}</span>` : ''}</span></button>`;
   }).join('');
   frame(q, `<div class="card">${banner}<p class="prompt">${esc(q.p)}</p>${opts}</div>`, false);
-  app.querySelectorAll('.opt').forEach(b => b.onclick = () => { st.pick = +b.dataset.i; show(); });
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    st.pick = +b.dataset.i; st.hint = cfg.auto && isOk(S.i); show();
+    if (st.hint) { const idx = S.i; autoTimer = setTimeout(() => { if (S.i === idx && S.mode === 'mc') go(1); }, 1000); }
+  });
 }
 
 function updateLive(q) {
