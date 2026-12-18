@@ -116,8 +116,9 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
-const cfg = Object.assign({ fs: 17, live: true, peek: false, auto: true }, store.get('cfg') || {});
-const mc = Object.assign({ count: 4, correctFirst: false }, window.MC_CONFIG || {});
+const base = Object.assign({ count: 4, correctFirst: false }, window.MC_CONFIG || {});
+const cfg = Object.assign({ fs: 17, live: true, peek: false, auto: true, mcCount: base.count, mcFirst: base.correctFirst }, store.get('cfg') || {});
+const mc = { get count() { return cfg.mcCount; }, get correctFirst() { return cfg.mcFirst; } };
 const saveCfg = () => store.set('cfg', cfg);
 const applyFs = () => { document.documentElement.style.fontSize = cfg.fs + 'px'; };
 applyFs();
@@ -181,7 +182,10 @@ function home() {
     <div class="card"><b>문제 범위</b>
       <div class="rng"><input id="rf" type="number" inputmode="numeric" min="1" max="${Q.length}" value="1" aria-label="시작 번호"><span>번 ~</span><input id="rt" type="number" inputmode="numeric" min="1" max="${Q.length}" value="${Q.length}" aria-label="끝 번호"><span>번</span><button class="chip" id="rall">전체</button></div>
       <div class="mine" id="rinfo" style="margin-top:6px"></div></div>
-    <button class="btn" data-m="mc">객관식으로 풀기<small>보기 ${Math.max(2, mc.count)}개 중 정답 고르기</small></button>
+    <div class="card"><b>객관식 설정</b>
+      <div class="rng"><span>보기 개수</span><button class="chip cnt" data-c="2">2개</button><button class="chip cnt" data-c="3">3개</button><button class="chip cnt" data-c="4">4개</button></div>
+      <div class="rng"><button class="chip" id="mf"></button></div></div>
+    <button class="btn" data-m="mc">객관식으로 풀기<small id="mcsub">보기 ${Math.max(2, mc.count)}개 중 정답 고르기</small></button>
     <button class="btn" data-m="typed">주관식으로 풀기<small>직접 입력하고 자동 채점</small></button>
     <label class="chk"><input type="checkbox" id="shuf"> 문제 순서 섞기 (기본: 1번부터 순서대로)</label>
     ${standalone() ? '' : '<button class="btn alt" id="ib" style="margin-bottom:10px">바탕화면에 설치하기<small>홈 화면에 시험공부 아이콘 만들기</small></button>'}
@@ -190,6 +194,14 @@ function home() {
   ['rf', 'rt'].forEach(id => $(id).addEventListener('input', rangeInfo));
   $('rall').onclick = () => { $('rf').value = 1; $('rt').value = Q.length; rangeInfo(); };
   rangeInfo();
+  const paintMc = () => {
+    app.querySelectorAll('.cnt').forEach(b => b.classList.toggle('on', +b.dataset.c === cfg.mcCount));
+    $('mf').classList.toggle('on', cfg.mcFirst); $('mf').textContent = '정답 1번 고정 ' + (cfg.mcFirst ? 'ON' : 'OFF');
+    $('mcsub').textContent = `보기 ${cfg.mcCount}개 중 정답 고르기`;
+  };
+  app.querySelectorAll('.cnt').forEach(b => b.onclick = () => { cfg.mcCount = +b.dataset.c; saveCfg(); paintMc(); });
+  $('mf').onclick = () => { cfg.mcFirst = !cfg.mcFirst; saveCfg(); paintMc(); };
+  paintMc();
   app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m, rangeIds()));
   if ($('rw')) $('rw').onclick = () => start('mc', last);
   if ($('ib')) $('ib').onclick = () => openIns(true);

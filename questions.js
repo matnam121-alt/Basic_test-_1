@@ -1,7 +1,7 @@
 // 문제 추가 방법은 README.md 참고
 // p: 문제 / parts: 답안 항목(q=항목 이름, a=정답, k=주관식 채점용 핵심어) / wrong: 객관식 오답(선택)
-// 객관식 설정: count=보기 개수, correctFirst=true면 정답을 항상 1번에 고정
-// (원래대로 되돌리려면 count: 4, correctFirst: false)
+// 객관식 기본값: count=보기 개수, correctFirst=true면 정답을 항상 1번에 고정
+// (앱 첫 화면의 '객관식 설정'에서 바꾸면 그 설정이 우선합니다)
 window.MC_CONFIG = { count: 2, correctFirst: true };
 
 window.QUESTIONS = [
