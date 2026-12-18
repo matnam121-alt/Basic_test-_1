@@ -115,6 +115,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 const cfg = Object.assign({ fs: 17, live: true, peek: false }, store.get('cfg') || {});
+const mc = Object.assign({ count: 4, correctFirst: false }, window.MC_CONFIG || {});
 const saveCfg = () => store.set('cfg', cfg);
 const applyFs = () => { document.documentElement.style.fontSize = cfg.fs + 'px'; };
 applyFs();
@@ -130,7 +131,7 @@ function info(part, input) {
   const t = norm(input);
   if (!t) return { ok: false, empty: true };
   if (part.k && part.k.length) {
-    const hit = part.k.filter(k => t.includes(norm(k))).length;
+    const hit = part.k.filter(k => k.split('|').some(x => t.includes(norm(x)))).length;
     return { ok: hit === part.k.length, hit, total: part.k.length };
   }
   const d = dice(t, norm(part.a));
@@ -220,10 +221,11 @@ function showMC(q) {
   let st = S.st[S.i];
   if (!st) {
     const right = compose(q);
-    const wrong = (q.wrong || []).slice(0, 3);
+    const need = Math.max(2, mc.count) - 1;
+    const wrong = (q.wrong || []).slice(0, need);
     const others = shuffle(Q.filter(x => x !== q).map(compose).filter(t => t !== right && !wrong.includes(t)));
-    while (wrong.length < 3 && others.length) wrong.push(others.shift());
-    st = S.st[S.i] = { opts: shuffle([right, ...wrong]), right, pick: null };
+    while (wrong.length < need && others.length) wrong.push(others.shift());
+    st = S.st[S.i] = { opts: mc.correctFirst ? [right, ...wrong] : shuffle([right, ...wrong]), right, pick: null };
   }
   const done = st.pick !== null, ok = isOk(S.i), rn = st.opts.indexOf(st.right) + 1;
   const banner = !done ? '' : ok ? '<div class="banner ok">✓ 정답입니다!</div>' : `<div class="banner no">✗ 오답입니다 · 정답은 ${rn}번</div>`;
