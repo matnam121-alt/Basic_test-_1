@@ -43,6 +43,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .opt{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:12px 14px;border:2px solid var(--bd);border-radius:12px;background:var(--card);margin-bottom:10px;word-break:keep-all}
 .num{flex:none;width:2em;height:2em;border-radius:50%;border:2px solid var(--pri);display:grid;place-items:center;font-weight:700;font-size:.9rem;color:var(--pri)}
 .txt{flex:1}
+.rng{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.rng input{width:5em;font:inherit;padding:8px;border:2px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);text-align:center}
 .ln{display:block}
 .ln+.ln{margin-top:5px}
 .ln b{font-weight:700}
@@ -157,6 +159,15 @@ function setFs(d) { cfg.fs = Math.max(13, Math.min(28, cfg.fs + d)); applyFs(); 
 const fontChips = '<button class="chip" id="fm" aria-label="글자 작게">가−</button><button class="chip" id="fp" aria-label="글자 크게">가＋</button>';
 function bindFont() { $('fm').onclick = () => setFs(-1); $('fp').onclick = () => setFs(1); }
 
+function rangeVals() {
+  const n = Q.length; let a = parseInt($('rf').value, 10), b = parseInt($('rt').value, 10);
+  if (!(a >= 1)) a = 1; if (!(b >= 1)) b = n;
+  a = Math.min(a, n); b = Math.min(b, n); if (a > b) [a, b] = [b, a];
+  return [a, b];
+}
+const rangeIds = () => { const [a, b] = rangeVals(); return Array.from({ length: b - a + 1 }, (_, i) => a - 1 + i); };
+function rangeInfo() { const [a, b] = rangeVals(); $('rinfo').textContent = (a === 1 && b === Q.length) ? `전체 ${Q.length}문제` : `${a}번 ~ ${b}번 · ${b - a + 1}문제`; }
+
 function home() {
   const last = store.get('wrong') || [];
   app.innerHTML = `
@@ -164,13 +175,19 @@ function home() {
     <img class="logo" src="icon.svg" alt="">
     <h1>시험공부</h1>
     <p class="sub">문제 ${Q.length}개 · 인터넷 없이도 풀 수 있어요</p>
+    <div class="card"><b>문제 범위</b>
+      <div class="rng"><input id="rf" type="number" inputmode="numeric" min="1" max="${Q.length}" value="1" aria-label="시작 번호"><span>번 ~</span><input id="rt" type="number" inputmode="numeric" min="1" max="${Q.length}" value="${Q.length}" aria-label="끝 번호"><span>번</span><button class="chip" id="rall">전체</button></div>
+      <div class="mine" id="rinfo" style="margin-top:6px"></div></div>
     <button class="btn" data-m="mc">객관식으로 풀기<small>보기 ${Math.max(2, mc.count)}개 중 정답 고르기</small></button>
     <button class="btn" data-m="typed">주관식으로 풀기<small>직접 입력하고 자동 채점</small></button>
     <label class="chk"><input type="checkbox" id="shuf"> 문제 순서 섞기 (기본: 1번부터 순서대로)</label>
     ${standalone() ? '' : '<button class="btn alt" id="ib" style="margin-bottom:10px">바탕화면에 설치하기<small>홈 화면에 시험공부 아이콘 만들기</small></button>'}
     ${last.length ? `<button class="btn alt" id="rw">지난번 틀린 문제만 다시 (${last.length}개)<small>객관식으로 시작합니다</small></button>` : ''}`;
   bindFont();
-  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m));
+  ['rf', 'rt'].forEach(id => $(id).addEventListener('input', rangeInfo));
+  $('rall').onclick = () => { $('rf').value = 1; $('rt').value = Q.length; rangeInfo(); };
+  rangeInfo();
+  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m, rangeIds()));
   if ($('rw')) $('rw').onclick = () => start('mc', last);
   if ($('ib')) $('ib').onclick = () => openIns(true);
 }
@@ -188,7 +205,7 @@ function frame(q, inner, typed) {
       ${typed ? `<button class="chip ${cfg.live ? 'on' : ''}" id="tl" aria-pressed="${cfg.live}">실시간 검사 ${cfg.live ? 'ON' : 'OFF'}</button>` : ''}
       <button class="chip ${cfg.peek ? 'on' : ''}" id="tp" aria-pressed="${cfg.peek}">정답 칸 ${cfg.peek ? 'ON' : 'OFF'}</button>
     </div>
-    <div class="bar"><span>${S.i + 1} / ${n}번 문제</span><span>정답 ${score()}개</span></div>
+    <div class="bar"><span>${S.list[S.i].id + 1}번 문제 (${S.i + 1}/${n})</span><span>정답 ${score()}개</span></div>
     <div class="track"><i style="width:${(S.i + 1) / n * 100}%"></i></div>
     ${inner}
     ${peekHTML(q)}
