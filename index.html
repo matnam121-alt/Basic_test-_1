@@ -45,6 +45,15 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .txt{flex:1}
 .rng{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .rng input{width:5em;font:inherit;padding:8px;border:2px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);text-align:center}
+.set{padding:10px 14px}
+.srow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.9rem}
+.srow+.srow{margin-top:8px}
+.sl{width:2.4em;flex:none;color:var(--sub);font-weight:600}
+.srow input{width:3.6em;font:inherit;padding:5px 4px;border:2px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);text-align:center;-moz-appearance:textfield}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:var(--card);padding:5px 12px;min-height:34px;font-size:.85rem}
+.seg button+button{border-left:1px solid var(--bd)}
+.seg button.on{background:var(--pri);color:var(--on);font-weight:700}
 .ln{display:block}
 .ln+.ln{margin-top:5px}
 .ln b{font-weight:700}
@@ -169,7 +178,7 @@ function rangeVals() {
   return [a, b];
 }
 const rangeIds = () => { const [a, b] = rangeVals(); return Array.from({ length: b - a + 1 }, (_, i) => a - 1 + i); };
-function rangeInfo() { const [a, b] = rangeVals(); $('rinfo').textContent = (a === 1 && b === Q.length) ? `전체 ${Q.length}문제` : `${a}번 ~ ${b}번 · ${b - a + 1}문제`; }
+function rangeInfo() { const [a, b] = rangeVals(), full = a === 1 && b === Q.length, el = $('rinfo'); el.hidden = full; el.textContent = full ? '' : `${b - a + 1}문제`; }
 
 function home() {
   clearTimeout(autoTimer);
@@ -179,12 +188,10 @@ function home() {
     <img class="logo" src="icon.svg" alt="">
     <h1>시험공부</h1>
     <p class="sub">문제 ${Q.length}개 · 인터넷 없이도 풀 수 있어요</p>
-    <div class="card"><b>문제 범위</b>
-      <div class="rng"><input id="rf" type="number" inputmode="numeric" min="1" max="${Q.length}" value="1" aria-label="시작 번호"><span>번 ~</span><input id="rt" type="number" inputmode="numeric" min="1" max="${Q.length}" value="${Q.length}" aria-label="끝 번호"><span>번</span><button class="chip" id="rall">전체</button></div>
-      <div class="mine" id="rinfo" style="margin-top:6px"></div></div>
-    <div class="card"><b>객관식 설정</b>
-      <div class="rng"><span>보기 개수</span><button class="chip cnt" data-c="2">2개</button><button class="chip cnt" data-c="3">3개</button><button class="chip cnt" data-c="4">4개</button></div>
-      <div class="rng"><button class="chip" id="mf"></button></div></div>
+    <div class="card set">
+      <div class="srow"><span class="sl">범위</span><input id="rf" type="number" inputmode="numeric" min="1" max="${Q.length}" value="1" aria-label="시작 번호"><span>~</span><input id="rt" type="number" inputmode="numeric" min="1" max="${Q.length}" value="${Q.length}" aria-label="끝 번호"><span>번</span><button class="chip" id="rall">전체</button><span class="mine" id="rinfo" hidden></span></div>
+      <div class="srow"><span class="sl">보기</span><div class="seg"><button class="cnt" data-c="2">2개</button><button class="cnt" data-c="3">3개</button><button class="cnt" data-c="4">4개</button></div><button class="chip" id="mf" aria-label="정답 1번 고정"></button></div>
+    </div>
     <button class="btn" data-m="mc">객관식으로 풀기<small id="mcsub">보기 ${Math.max(2, mc.count)}개 중 정답 고르기</small></button>
     <button class="btn" data-m="typed">주관식으로 풀기<small>직접 입력하고 자동 채점</small></button>
     <label class="chk"><input type="checkbox" id="shuf"> 문제 순서 섞기 (기본: 1번부터 순서대로)</label>
@@ -196,7 +203,7 @@ function home() {
   rangeInfo();
   const paintMc = () => {
     app.querySelectorAll('.cnt').forEach(b => b.classList.toggle('on', +b.dataset.c === cfg.mcCount));
-    $('mf').classList.toggle('on', cfg.mcFirst); $('mf').textContent = '정답 1번 고정 ' + (cfg.mcFirst ? 'ON' : 'OFF');
+    $('mf').classList.toggle('on', cfg.mcFirst); $('mf').textContent = (cfg.mcFirst ? '✓ ' : '') + '정답 1번 고정'; $('mf').setAttribute('aria-pressed', cfg.mcFirst);
     $('mcsub').textContent = `보기 ${cfg.mcCount}개 중 정답 고르기`;
   };
   app.querySelectorAll('.cnt').forEach(b => b.onclick = () => { cfg.mcCount = +b.dataset.c; saveCfg(); paintMc(); });
