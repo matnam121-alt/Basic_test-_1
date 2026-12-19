@@ -2,7 +2,7 @@
 // p: 문제 / parts: 답안 항목(q=항목 이름, a=정답, k=주관식 채점용 핵심어) / wrong: 객관식 오답(선택)
 // 객관식 기본값: count=보기 개수, correctFirst=true면 정답을 항상 1번에 고정
 // (앱 첫 화면의 '객관식 설정'에서 바꾸면 그 설정이 우선합니다)
-window.MC_CONFIG = { count: 2, correctFirst: true };
+window.MC_CONFIG = { count: 1, correctFirst: true };
 
 window.QUESTIONS = [
 { p: "하나님과 마귀는 각각 어떤 존재인가?",
