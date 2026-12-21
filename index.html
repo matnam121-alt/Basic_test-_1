@@ -54,6 +54,25 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .seg button{border:0;background:var(--card);padding:5px 12px;min-height:34px;font-size:.85rem}
 .seg button+button{border-left:1px solid var(--bd)}
 .seg button.on{background:var(--pri);color:var(--on);font-weight:700}
+.bll{margin:6px 0;line-height:2.3}
+.bl{font:inherit;color:var(--tx);background:var(--card);border:0;border-bottom:2px solid var(--pri);border-radius:4px 4px 0 0;padding:2px 4px;text-align:center;margin:0 4px;max-width:100%}
+.bl.ok{border-color:var(--ok);background:var(--okbg)}
+.bl.no{border-color:var(--no);background:var(--nobg)}
+.ca{color:var(--ok);font-weight:700;margin-right:4px}
+.bank{border:1px dashed var(--bd);border-radius:10px;padding:8px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bank b{color:var(--sub);font-size:.85rem}
+.mx{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:46px;margin-top:6px}
+.mx svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.mx line{stroke-width:3;stroke-linecap:round}
+.lp{stroke:var(--pri)}.lok{stroke:var(--ok)}.lno{stroke:var(--no)}.lfix{stroke:var(--ok);stroke-dasharray:6 5;opacity:.85}
+.mcol{display:flex;flex-direction:column;gap:8px}
+.mi{position:relative;text-align:left;border:2px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--card);word-break:keep-all;font-size:.9rem;line-height:1.4}
+.mi.has{background:var(--bg)}
+.mi.sel{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)}
+.mi.ok{border-color:var(--ok)}.mi.no{border-color:var(--no)}
+.mi:disabled{color:var(--tx)}
+.dot{position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--pri)}
+.dot.r{right:-6px}.dot.l{left:-6px}
 .ln{display:block}
 .ln+.ln{margin-top:5px}
 .ln b{font-weight:700}
@@ -106,8 +125,10 @@ textarea.no{border-color:var(--no);box-shadow:0 0 0 2px var(--no)}
 <body>
 <main id="app"></main>
 <script src="questions.js"></script>
+<script src="exam.js"></script>
 <script>
 const Q = window.QUESTIONS || [];
+const EX = window.EXAM || [];
 const app = document.getElementById('app');
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -155,30 +176,31 @@ let S = {};
 let autoTimer = null;
 const isOk = i => {
   const s = S.st[i]; if (!s) return false;
-  return S.mode === 'mc' ? (s.pick !== null && s.opts[s.pick] === s.right) : !!(s.marks && s.marks.every(Boolean));
+  return S.mode === 'mc' ? (s.pick !== null && s.opts[s.pick] === s.right) : S.mode === 'exam' ? !!(s.graded && s.pts === s.max) : !!(s.marks && s.marks.every(Boolean));
 };
 const score = () => S.list.reduce((n, _, i) => n + (isOk(i) ? 1 : 0), 0);
 
 function start(mode, ids) {
   clearTimeout(autoTimer);
-  let list = (ids ? ids.map(i => Q[i]) : Q.slice()).filter(Boolean).map(q => ({ q, id: Q.indexOf(q) }));
+  const src = mode === 'exam' ? EX : Q;
+  let list = (ids ? ids.map(i => src[i]) : src.slice()).filter(Boolean).map(q => ({ q, id: src.indexOf(q) }));
   const sh = $('shuf');
   if (sh && sh.checked) list = shuffle(list);
   S = { mode, list, i: 0, st: [] };
   show(); window.scrollTo(0, 0);
 }
 
-function setFs(d) { cfg.fs = Math.max(13, Math.min(28, cfg.fs + d)); applyFs(); saveCfg(); }
+function setFs(d) { cfg.fs = Math.max(13, Math.min(28, cfg.fs + d)); applyFs(); saveCfg(); if (S.mode === 'exam' && $('mx')) drawLines(S.list[S.i].q); }
 const fontChips = '<button class="chip" id="fm" aria-label="글자 작게">가−</button><button class="chip" id="fp" aria-label="글자 크게">가＋</button>';
 function bindFont() { $('fm').onclick = () => setFs(-1); $('fp').onclick = () => setFs(1); }
 
-function rangeVals() {
-  const n = Q.length; let a = parseInt($('rf').value, 10), b = parseInt($('rt').value, 10);
+function rangeVals(n = Q.length) {
+  let a = parseInt($('rf').value, 10), b = parseInt($('rt').value, 10);
   if (!(a >= 1)) a = 1; if (!(b >= 1)) b = n;
   a = Math.min(a, n); b = Math.min(b, n); if (a > b) [a, b] = [b, a];
   return [a, b];
 }
-const rangeIds = () => { const [a, b] = rangeVals(); return Array.from({ length: b - a + 1 }, (_, i) => a - 1 + i); };
+const rangeIds = n => { const [a, b] = rangeVals(n); return Array.from({ length: b - a + 1 }, (_, i) => a - 1 + i); };
 function rangeInfo() { const [a, b] = rangeVals(), full = a === 1 && b === Q.length, el = $('rinfo'); el.hidden = full; el.textContent = full ? '' : `${b - a + 1}문제`; }
 
 function home() {
@@ -195,6 +217,7 @@ function home() {
     </div>
     <button class="btn" data-m="mc">객관식으로 풀기<small id="mcsub">보기 ${Math.max(1, mc.count)}개 중 정답 고르기</small></button>
     <button class="btn" data-m="typed">주관식으로 풀기<small>직접 입력하고 자동 채점</small></button>
+    ${EX.length ? `<button class="btn" data-m="exam">시험지 풀기 (괄호·줄잇기)<small>빈칸 채우기 + 선 잇기 · 총 ${EX.length}문항</small></button>` : ''}
     <label class="chk"><input type="checkbox" id="shuf"> 문제 순서 섞기 (기본: 1번부터 순서대로)</label>
     ${standalone() ? '' : '<button class="btn alt" id="ib" style="margin-bottom:10px">바탕화면에 설치하기<small>홈 화면에 시험공부 아이콘 만들기</small></button>'}
     ${last.length ? `<button class="btn alt" id="rw">지난번 틀린 문제만 다시 (${last.length}개)<small>객관식으로 시작합니다</small></button>` : ''}`;
@@ -210,14 +233,14 @@ function home() {
   app.querySelectorAll('.cnt').forEach(b => b.onclick = () => { cfg.mcCount = +b.dataset.c; saveCfg(); paintMc(); });
   $('mf').onclick = () => { cfg.mcFirst = !cfg.mcFirst; saveCfg(); paintMc(); };
   paintMc();
-  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m, rangeIds()));
+  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => start(b.dataset.m, rangeIds(b.dataset.m === 'exam' ? EX.length : Q.length)));
   if ($('rw')) $('rw').onclick = () => start('mc', last);
   if ($('ib')) $('ib').onclick = () => openIns(true);
 }
 
 function peekHTML(q) {
-  return `<div class="peek" id="pk" ${cfg.peek ? '' : 'hidden'}><b>정답</b>${q.parts.map((p, i) =>
-    `<div>${q.parts.length > 1 ? LABELS[i] + ' ' : ''}${p.q ? esc(p.q) + ': ' : ''}${esc(p.a)}</div>`).join('')}</div>`;
+  const body = S.mode === 'exam' ? examAns(q) : q.parts.map((p, i) => `<div>${q.parts.length > 1 ? LABELS[i] + ' ' : ''}${p.q ? esc(p.q) + ': ' : ''}${esc(p.a)}</div>`).join('');
+  return `<div class="peek" id="pk" ${cfg.peek ? '' : 'hidden'}><b>정답</b>${body}</div>`;
 }
 
 function frame(q, inner, typed) {
@@ -257,7 +280,7 @@ function go(d) {
 
 function show() {
   const { q } = S.list[S.i];
-  if (S.mode === 'mc') showMC(q); else showTyped(q);
+  if (S.mode === 'mc') showMC(q); else if (S.mode === 'exam') showExam(q); else showTyped(q);
 }
 
 function showMC(q) {
@@ -289,6 +312,7 @@ function showMC(q) {
 }
 
 function updateLive(q) {
+  if (S.mode === 'exam') return liveExam(q);
   const st = S.st[S.i];
   q.parts.forEach((p, i) => {
     const lv = $('lv' + i), ta = $('a' + i); if (!lv || !ta) return;
@@ -325,13 +349,107 @@ function showTyped(q) {
   }
 }
 
+// ---- 시험지(괄호·줄잇기) ----
+const blanksOf = q => q._b || (q._b = [].concat(...(q.t || []).map(l => (l.match(/\{[^}]*\}/g) || []).map(m => m.slice(1, -1).split('|')))));
+const okBlank = (alts, v) => !!norm(v) && alts.some(a => norm(a) === norm(v));
+const qMax = q => blanksOf(q).length + (q.A ? q.A.length : 0);
+let lastIn = null;
+const blankLine = (l, fn) => l.split(/(\{[^}]*\})/).map(p => p[0] === '{' ? fn(p.slice(1, -1).split('|')) : esc(p)).join('');
+
+function drawLines(q) {
+  const st = S.st[S.i], box = $('mx'), svg = $('mxs'); if (!box || !svg || !st || !st.links) return;
+  const bb = box.getBoundingClientRect();
+  const dot = (s, i) => { const r = box.querySelector(`.mi[data-s="${s}"][data-i="${i}"] .dot`).getBoundingClientRect(); return [r.left + r.width / 2 - bb.left, r.top + r.height / 2 - bb.top]; };
+  const ln = (l, r, c) => { const [x1, y1] = dot('l', l), [x2, y2] = dot('r', r); return `<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
+  let out = '';
+  st.links.forEach((r, l) => {
+    if (r !== null) out += ln(l, r, (st.graded || cfg.live) ? (r === q.A[l] ? 'lok' : 'lno') : 'lp');
+    if (st.graded && r !== q.A[l]) out += ln(l, q.A[l], 'lfix');
+  });
+  svg.innerHTML = out;
+}
+
+function liveExam(q) {
+  const st = S.st[S.i]; if (!st || st.graded) return;
+  const bl = blanksOf(q);
+  app.querySelectorAll('.bl').forEach(inp => { inp.classList.remove('ok', 'no'); if (cfg.live && norm(inp.value)) inp.classList.add(okBlank(bl[+inp.dataset.k], inp.value) ? 'ok' : 'no'); });
+  drawLines(q);
+}
+
+function examAns(q) {
+  return (q.t || []).map(l => `<div>${blankLine(l, a => '<b>' + esc(a[0]) + '</b>')}</div>`).join('') +
+    (q.L || []).map((t, i) => `<div>${LABELS[i]} ${esc(t)} → ${esc(q.R[q.A[i]])}</div>`).join('');
+}
+
+function showExam(q) {
+  const st = S.st[S.i] || (S.st[S.i] = { vals: [], links: q.L ? q.L.map(() => null) : null, sel: null, graded: false });
+  const bl = blanksOf(q), g = st.graded; let k = 0;
+  let body = `<p class="prompt">${q.n}. ${esc(q.p)}</p>`;
+  if (q.bank) body += `<div class="bank"><b>보기</b>${q.bank.map(w => `<button class="chip bk" ${g ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>`;
+  body += (q.t || []).map(l => `<div class="bll">${blankLine(l, alts => {
+    const i = k++, v = st.vals[i] || '', ok = g && okBlank(alts, v), w = Math.min(16, Math.max(4, Math.max(...alts.map(a => a.length)) * 1.1 + 1.5));
+    return `<input class="bl ${g ? (ok ? 'ok' : 'no') : ''}" data-k="${i}" value="${esc(v)}" ${g ? 'disabled' : ''} style="width:${w}em" aria-label="빈칸 ${i + 1}">${g && !ok ? `<small class="ca">${esc(alts[0])}</small>` : ''}`;
+  })}</div>`).join('');
+  if (q.L) {
+    const cell = (s, i, t) => `<button class="mi" data-s="${s}" data-i="${i}" ${g ? 'disabled' : ''}>${s === 'r' ? '<i class="dot l"></i>' : `<b>${LABELS[i]}</b> `}${esc(t)}${s === 'l' ? '<i class="dot r"></i>' : ''}</button>`;
+    body += `<div class="mx" id="mx"><svg id="mxs"></svg><div class="mcol">${q.L.map((t, i) => cell('l', i, t)).join('')}</div><div class="mcol">${q.R.map((t, i) => cell('r', i, t)).join('')}</div></div>` +
+      (g ? '' : '<button class="chip" id="mclr" style="margin-top:10px">선 모두 지우기</button>');
+  }
+  if (g) body = `<div class="banner ${st.pts === st.max ? 'ok' : 'no'}">${st.pts === st.max ? '✓ 모두 정답' : '✗ 틀린 곳이 있어요'} · ${st.pts} / ${st.max}점</div>` + body;
+  else body += '<button class="btn" id="chk" style="margin-top:14px">채점하기</button>';
+  frame(q, `<div class="card">${body}</div>`, true);
+  if (!g) {
+    app.querySelectorAll('.bl').forEach(inp => {
+      inp.addEventListener('input', () => { st.vals[+inp.dataset.k] = inp.value; liveExam(q); });
+      inp.addEventListener('focus', () => { lastIn = inp; });
+    });
+    app.querySelectorAll('.bk').forEach(b => b.onclick = () => {
+      const ins = [...app.querySelectorAll('.bl')]; if (!ins.length) return;
+      const t = (lastIn && ins.includes(lastIn)) ? lastIn : (ins.find(x => !x.value) || ins[0]);
+      t.value = b.textContent; t.dispatchEvent(new Event('input')); lastIn = ins[ins.indexOf(t) + 1] || t;
+    });
+    $('chk').onclick = () => {
+      let pts = 0, max = 0;
+      bl.forEach((a, i) => { max++; if (okBlank(a, st.vals[i] || '')) pts++; });
+      if (q.L) q.A.forEach((r, l) => { max++; if (st.links[l] === r) pts++; });
+      Object.assign(st, { graded: true, pts, max, sel: null }); show();
+    };
+  }
+  if (q.L) {
+    const paint = () => {
+      app.querySelectorAll('.mi').forEach(b => {
+        const s = b.dataset.s, i = +b.dataset.i;
+        b.classList.toggle('sel', !!st.sel && st.sel.s === s && st.sel.i === i);
+        b.classList.toggle('has', s === 'l' ? st.links[i] !== null : st.links.includes(i));
+        if (g && s === 'l') b.classList.add(st.links[i] === q.A[i] ? 'ok' : 'no');
+      });
+      drawLines(q);
+    };
+    if (!g) {
+      app.querySelectorAll('.mi').forEach(b => b.onclick = () => {
+        const s = b.dataset.s, i = +b.dataset.i;
+        if (st.sel && st.sel.s !== s) {
+          const l = s === 'l' ? i : st.sel.i, r = s === 'r' ? i : st.sel.i;
+          if (st.links[l] === r) st.links[l] = null; else { st.links = st.links.map(x => x === r ? null : x); st.links[l] = r; }
+          st.sel = null;
+        } else st.sel = (st.sel && st.sel.s === s && st.sel.i === i) ? null : { s, i };
+        paint();
+      });
+      $('mclr').onclick = () => { st.links = q.L.map(() => null); st.sel = null; paint(); };
+    }
+    paint();
+  }
+  liveExam(q);
+}
+
 function end() {
   const n = S.list.length;
   const wrong = S.list.filter((_, i) => !isOk(i)).map(x => x.id);
-  const skipped = S.list.filter((_, i) => !S.st[i] || (S.mode === 'mc' ? S.st[i].pick === null : !S.st[i].marks)).length;
-  store.set('wrong', wrong);
+  const skipped = S.list.filter((_, i) => !S.st[i] || (S.mode === 'mc' ? S.st[i].pick === null : S.mode === 'exam' ? !S.st[i].graded : !S.st[i].marks)).length;
+  store.set(S.mode === 'exam' ? 'wrongEx' : 'wrong', wrong);
   app.innerHTML = `<div class="tools"><span class="grow"></span>${fontChips}</div>
     <h1>결과</h1><div class="score">${score()} / ${n}</div>
+    ${S.mode === 'exam' ? `<p class="sub">빈칸·줄잇기 점수 ${S.list.reduce((s, _, i) => s + ((S.st[i] && S.st[i].pts) || 0), 0)} / ${S.list.reduce((s, x) => s + qMax(x.q), 0)}점</p>` : ''}
     ${skipped ? `<p class="sub">풀지 않은 문제 ${skipped}개는 오답으로 계산했어요.</p>` : ''}
     ${wrong.length ? `<button class="btn" id="rw">틀린 문제만 다시 (${wrong.length}개)<small>같은 방식으로 이어서 풉니다</small></button>` : '<p class="sub">전부 맞혔어요.</p>'}
     <button class="btn alt" id="bk">마지막 문제로 돌아가기</button>
@@ -374,6 +492,7 @@ function openIns(force) {
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; openIns(); });
 window.addEventListener('appinstalled', () => closeIns(false));
 
+window.addEventListener('resize', () => { if (S.mode === 'exam' && $('mx')) drawLines(S.list[S.i].q); });
 home();
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (isIOS) setTimeout(() => openIns(), 1200);

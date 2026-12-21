@@ -1,6 +1,6 @@
 // 온라인이면 최신 파일을 받고, 오프라인이면 저장해 둔 파일을 사용합니다.
-const CACHE = 'study-v12';
-const FILES = ['./', 'index.html', 'questions.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'study-v13';
+const FILES = ['./', 'index.html', 'questions.js', 'exam.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
