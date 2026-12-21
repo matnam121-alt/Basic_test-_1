@@ -56,7 +56,7 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .seg button.on{background:var(--pri);color:var(--on);font-weight:700}
 .bll{margin:6px 0;line-height:2.3}
 .bl{font:inherit;line-height:1.4;vertical-align:middle;color:var(--tx);background:var(--card);border:0;border-bottom:2px solid var(--pri);border-radius:4px 4px 0 0;padding:2px 4px;text-align:center;margin:0 4px;max-width:100%}
-.arow{display:flex;align-items:center;gap:8px;margin-top:10px}
+.arow{display:flex;align-items:center;gap:8px;margin-top:6px}
 .arow label{font-weight:700;flex:none;white-space:nowrap}
 .arow input{flex:1;min-width:0;font:inherit;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:8px;padding:8px 10px}
 .arow input.ok{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok)}
@@ -71,8 +71,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .mx{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:76px;margin-top:6px}
 .mx svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .mx line{stroke-width:3;stroke-linecap:round}
-.lp{stroke:var(--pri)}.lok{stroke:var(--ok)}.lno{stroke:var(--no)}.lans{stroke:var(--no);stroke-dasharray:6 5;opacity:.9}
-.lfix{stroke:var(--ok);stroke-dasharray:6 5;opacity:.85}
+.lp{stroke:var(--pri)}.lok{stroke:var(--ok)}.lno{stroke:var(--no)}.lans{stroke:var(--no);opacity:.9}
+.lfix{stroke:var(--ok);opacity:.85}
 .mcol{display:flex;flex-direction:column;gap:8px}
 .mi{position:relative;text-align:left;border:2px solid var(--bd);border-radius:10px;padding:7px 8px;background:var(--card);word-break:keep-all;font-size:.85rem;line-height:1.4}
 .mi.has{background:var(--bg)}
@@ -95,11 +95,11 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .opt.no .num{background:var(--no);border-color:var(--no);color:var(--on)}
 .opt.no .tag{color:var(--no)}
 .opt.dim{opacity:.5}
-label.f{display:block;font-weight:600;margin:14px 0 4px}
-textarea{width:100%;font:inherit;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:8px;padding:10px;min-height:3em;resize:vertical}
+label.f{display:block;font-weight:600;margin:8px 0 3px}
+textarea{width:100%;font:inherit;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:8px;padding:8px 10px;min-height:2.4em;resize:vertical}
 textarea.ok{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok)}
 textarea.no{border-color:var(--no);box-shadow:0 0 0 2px var(--no)}
-.lv{font-size:.9rem;font-weight:700;margin-top:4px;min-height:1.4em}
+.lv{font-size:.9rem;font-weight:700;margin-top:2px;min-height:0}
 .lv.ok{color:var(--ok)}
 .lv.no{color:var(--no)}
 .res{border:2px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:10px}
@@ -350,7 +350,7 @@ function showTyped(q) {
   const lab = i => (multi ? (q.arrow && i ? '→ ' : '') + LABELS[i] + ' ' : '');
   let body;
   if (!graded) {
-    body = q.parts.map((p, i) => q.arrow ? `<div class="arow"><label for="a${i}">${lab(i)}</label><input id="a${i}" type="text" value="${esc(st.inputs[i])}" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}></div><div class="lv sm" id="lv${i}"></div>` : `<label class="f" for="a${i}">${lab(i)}${esc(p.q)}</label><textarea id="a${i}" rows="2" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}>${esc(st.inputs[i])}</textarea><div class="lv" id="lv${i}"></div>`).join('') +
+    body = q.parts.map((p, i) => q.arrow ? `<div class="arow"><label for="a${i}">${lab(i)}</label><input id="a${i}" type="text" value="${esc(st.inputs[i])}" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}></div><div class="lv sm" id="lv${i}"></div>` : `<label class="f" for="a${i}">${lab(i)}${esc(p.q)}</label><textarea id="a${i}" rows="${cfg.exShow ? 2 : 1}" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}>${esc(st.inputs[i])}</textarea><div class="lv" id="lv${i}"></div>`).join('') +
       (cfg.exShow ? '<p class="mine" style="margin-top:12px">답 보기 모드: 채점 없이 답을 보며 따라 쓰는 연습이에요.</p>' : '<button class="btn" id="chk" style="margin-top:12px">채점하기</button>');
   } else {
     const all = st.marks.every(Boolean);
@@ -361,7 +361,8 @@ function showTyped(q) {
   }
   frame(q, `<div class="card"><p class="prompt">${pfmt(q.p)}</p>${body}</div>`, true);
   if (!graded) {
-    q.parts.forEach((p, i) => $('a' + i).addEventListener('input', e => { st.inputs[i] = e.target.value; updateLive(q); }));
+    q.parts.forEach((p, i) => $('a' + i).addEventListener('input', e => { st.inputs[i] = e.target.value; if (e.target.tagName === 'TEXTAREA') { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; } updateLive(q); }));
+    app.querySelectorAll('textarea').forEach(t => { if (t.value) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } });
     if ($('chk')) $('chk').onclick = () => { st.marks = q.parts.map((p, i) => info(p, st.inputs[i]).ok); show(); };
     updateLive(q);
   } else {
