@@ -56,7 +56,13 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .seg button.on{background:var(--pri);color:var(--on);font-weight:700}
 .bll{margin:6px 0;line-height:2.3}
 .bl{font:inherit;line-height:1.4;vertical-align:middle;color:var(--tx);background:var(--card);border:0;border-bottom:2px solid var(--pri);border-radius:4px 4px 0 0;padding:2px 4px;text-align:center;margin:0 4px;max-width:100%}
-.bl::placeholder,textarea::placeholder{color:var(--no);opacity:.9;font-weight:600}
+.arow{display:flex;align-items:center;gap:8px;margin-top:10px}
+.arow label{font-weight:700;flex:none;white-space:nowrap}
+.arow input{flex:1;min-width:0;font:inherit;color:var(--tx);background:var(--card);border:2px solid var(--bd);border-radius:8px;padding:8px 10px}
+.arow input.ok{border-color:var(--ok);box-shadow:0 0 0 2px var(--ok)}
+.arow input.no{border-color:var(--no);box-shadow:0 0 0 2px var(--no)}
+.lv.sm{min-height:0}
+.arow input::placeholder,.bl::placeholder,textarea::placeholder{color:var(--no);opacity:.9;font-weight:600}
 .bl.ok{border-color:var(--ok);background:var(--okbg)}
 .bl.no{border-color:var(--no);background:var(--nobg)}
 .ca{color:var(--no);font-weight:700;margin-right:4px}
@@ -138,13 +144,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm = s => String(s).replace(/시대/g, '').replace(/[^0-9A-Za-z가-힣]/g, '').toLowerCase();
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const compose = q => q.parts.map(p => (p.q ? p.q + ': ' : '') + p.a).join(' / ');
+const compose = q => q.parts.map(p => (p.q ? p.q + ': ' : '') + p.a).join(q.arrow ? ' → ' : ' / ');
 const fmt = t => {
   const arrow = t.indexOf(' / ') < 0 && t.indexOf(' → ') > -1;
   const segs = arrow ? t.split(' → ') : t.split(' / ');
   return segs.map((s, i) => {
     const m = s.match(/^(.{1,12}?): (.*)$/);
-    return '<span class="ln">' + (segs.length > 1 ? LABELS[i] + ' ' : '') + (m ? '<b>' + esc(m[1]) + ':</b> ' + esc(m[2]) : esc(s)) + '</span>';
+    return '<span class="ln">' + (arrow && i ? '→ ' : '') + (segs.length > 1 ? LABELS[i] + ' ' : '') + (m ? '<b>' + esc(m[1]) + ':</b> ' + esc(m[2]) : esc(s)) + '</span>';
   }).join('');
 };
 const pfmt = s => esc(s).replace(/__(.+?)__/g, '<u>$1</u>').replace(/([①-⑩])/g, '<span class="cn">$1</span>');
@@ -185,7 +191,7 @@ let S = {};
 let autoTimer = null;
 const isOk = i => {
   const s = S.st[i]; if (!s) return false;
-  return S.mode === 'mc' ? (s.pick !== null && s.opts[s.pick] === s.right) : S.mode === 'exam' ? !!(s.graded && s.pts === s.max) : !!(s.marks && s.marks.every(Boolean));
+  return S.mode === 'mc' ? (s.pick !== null && s.opts[s.pick] === s.right) : (S.mode === 'exam' || S.list[i].q.t) ? !!(s.graded && s.pts === s.max) : !!(s.marks && s.marks.every(Boolean));
 };
 const score = () => S.list.reduce((n, _, i) => n + (isOk(i) ? 1 : 0), 0);
 
@@ -249,9 +255,9 @@ function home() {
 
 function peekHTML(q) {
   let body;
-  if (S.mode === 'exam') body = examAns(q);
+  if (S.mode === 'exam' || q.t) body = examAns(q);
   else if (S.mode === 'mc') { const st = S.st[S.i]; body = st ? `<div><b>${st.opts.indexOf(st.right) + 1}번</b></div>` : ''; }
-  else body = q.parts.map((p, i) => `<div>${q.parts.length > 1 ? LABELS[i] + ' ' : ''}${esc(p.a)}</div>`).join('');
+  else body = q.parts.map((p, i) => `<div>${q.arrow && i ? '→ ' : ''}${q.parts.length > 1 ? LABELS[i] + ' ' : ''}${esc(p.a)}</div>`).join('');
   return `<div class="peek" id="pk" ${cfg.peek ? '' : 'hidden'}><b>정답</b>${body}</div>`;
 }
 
@@ -294,7 +300,7 @@ function go(d) {
 
 function show() {
   const { q } = S.list[S.i];
-  if (S.mode === 'mc') showMC(q); else if (S.mode === 'exam') showExam(q); else showTyped(q);
+  if (S.mode === 'mc') showMC(q); else if (S.mode === 'exam' || (S.mode === 'typed' && q.t)) showExam(q); else showTyped(q);
 }
 
 function showMC(q) {
@@ -326,7 +332,7 @@ function showMC(q) {
 }
 
 function updateLive(q) {
-  if (S.mode === 'exam') return liveExam(q);
+  if (S.mode === 'exam' || q.t) return liveExam(q);
   const st = S.st[S.i];
   q.parts.forEach((p, i) => {
     const lv = $('lv' + i), ta = $('a' + i); if (!lv || !ta) return;
@@ -341,10 +347,10 @@ function updateLive(q) {
 function showTyped(q) {
   const st = S.st[S.i] || (S.st[S.i] = { inputs: q.parts.map(() => ''), marks: null });
   const graded = !!st.marks, multi = q.parts.length > 1;
-  const lab = i => (multi ? LABELS[i] + ' ' : '');
+  const lab = i => (multi ? (q.arrow && i ? '→ ' : '') + LABELS[i] + ' ' : '');
   let body;
   if (!graded) {
-    body = q.parts.map((p, i) => `<label class="f" for="a${i}">${lab(i)}${esc(p.q)}</label><textarea id="a${i}" rows="2" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}>${esc(st.inputs[i])}</textarea><div class="lv" id="lv${i}"></div>`).join('') +
+    body = q.parts.map((p, i) => q.arrow ? `<div class="arow"><label for="a${i}">${lab(i)}</label><input id="a${i}" type="text" value="${esc(st.inputs[i])}" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}></div><div class="lv sm" id="lv${i}"></div>` : `<label class="f" for="a${i}">${lab(i)}${esc(p.q)}</label><textarea id="a${i}" rows="2" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}>${esc(st.inputs[i])}</textarea><div class="lv" id="lv${i}"></div>`).join('') +
       (cfg.exShow ? '<p class="mine" style="margin-top:12px">답 보기 모드: 채점 없이 답을 보며 따라 쓰는 연습이에요.</p>' : '<button class="btn" id="chk" style="margin-top:12px">채점하기</button>');
   } else {
     const all = st.marks.every(Boolean);
@@ -404,7 +410,7 @@ function examAns(q) {
 function showExam(q) {
   const st = S.st[S.i] || (S.st[S.i] = { vals: [], links: q.L ? q.L.map(() => null) : null, sel: null, graded: false });
   const bl = blanksOf(q), g = st.graded; let k = 0;
-  let body = `<p class="prompt">${q.n}. ${pfmt(q.p)}</p>`;
+  let body = `<p class="prompt">${q.n ? q.n + '. ' : ''}${pfmt(q.p)}</p>`;
   if (q.bank) body += `<div class="bank"><b>보기</b>${q.bank.map(w => `<button class="chip bk" ${g ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>`;
   body += (q.t || []).map(l => `<div class="bll">${blankLine(l, alts => {
     const i = k++, v = st.vals[i] || '', ok = g && okBlank(alts, v), w = Math.min(16, Math.max(4, Math.max(...alts.map(a => a.length)) * 1.1 + 1.5));
@@ -465,7 +471,7 @@ function showExam(q) {
 function end() {
   const n = S.list.length;
   const wrong = S.list.filter((_, i) => !isOk(i)).map(x => x.id);
-  const skipped = S.list.filter((_, i) => !S.st[i] || (S.mode === 'mc' ? S.st[i].pick === null : S.mode === 'exam' ? !S.st[i].graded : !S.st[i].marks)).length;
+  const skipped = S.list.filter((_, i) => !S.st[i] || (S.mode === 'mc' ? S.st[i].pick === null : (S.mode === 'exam' || S.list[i].q.t) ? !S.st[i].graded : !S.st[i].marks)).length;
   store.set(S.mode === 'exam' ? 'wrongEx' : 'wrong', wrong);
   app.innerHTML = `<div class="tools"><span class="grow"></span>${fontChips}</div>
     <h1>결과</h1><div class="score">${score()} / ${n}</div>
