@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>시험공부</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -15,6 +15,7 @@
 :root{--bg:#eef1f5;--card:#fff;--tx:#18202b;--sub:#5d6b7c;--pri:#24364d;--on:#fff;--ok:#0f7a43;--okbg:#d9f2e3;--no:#b3261e;--nobg:#fde3df;--bd:#cfd6df;box-sizing:border-box}
 @media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#19212b;--tx:#e9edf2;--sub:#97a4b3;--pri:#8fb4e0;--on:#10151c;--ok:#5bc58b;--okbg:#14301f;--no:#f08a7d;--nobg:#3a1d19;--bd:#2d3846}}
 *,*::before,*::after{box-sizing:inherit}
+*{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html{font-size:17px}
 html,body{margin:0}
 body{background:var(--bg);color:var(--tx);font:1rem/1.6 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;padding-top:env(safe-area-inset-top)}
@@ -205,7 +206,7 @@ function start(mode, ids) {
   show(); window.scrollTo(0, 0);
 }
 
-function setFs(d) { cfg.fs = Math.max(13, Math.min(28, cfg.fs + d)); applyFs(); saveCfg(); if (S.mode === 'exam' && $('mx')) drawLines(S.list[S.i].q); }
+function setFs(d) { cfg.fs = Math.max(13, Math.min(28, cfg.fs + d)); applyFs(); saveCfg(); if (S.mode === 'exam' && $('mx')) drawLines(S.list[S.i].q); if (S.mode === 'typed' && !(S.list[S.i] && S.list[S.i].q.t)) fitPlaceholders(); }
 const fontChips = '<button class="chip" id="fm" aria-label="글자 작게">가−</button><button class="chip" id="fp" aria-label="글자 크게">가＋</button>';
 function bindFont() { $('fm').onclick = () => setFs(-1); $('fp').onclick = () => setFs(1); }
 
@@ -331,6 +332,16 @@ function showMC(q) {
   });
 }
 
+function fitPlaceholders() {
+  app.querySelectorAll('textarea[placeholder]').forEach(t => {
+    if (t.value) return;
+    const cs = getComputedStyle(t), d = document.createElement('div');
+    d.style.cssText = `position:absolute;visibility:hidden;white-space:pre-wrap;word-break:break-word;font-size:${cs.fontSize};font-family:${cs.fontFamily};font-weight:${cs.fontWeight};line-height:${cs.lineHeight};width:${t.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}px`;
+    d.textContent = t.placeholder; document.body.appendChild(d);
+    t.style.height = (d.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 4) + 'px';
+    d.remove();
+  });
+}
 function updateLive(q) {
   if (S.mode === 'exam' || q.t) return liveExam(q);
   const st = S.st[S.i];
@@ -350,7 +361,7 @@ function showTyped(q) {
   const lab = i => (multi ? (q.arrow && i ? '→ ' : '') + LABELS[i] + ' ' : '');
   let body;
   if (!graded) {
-    body = q.parts.map((p, i) => q.arrow ? `<div class="arow"><label for="a${i}">${lab(i)}</label><input id="a${i}" type="text" value="${esc(st.inputs[i])}" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}></div><div class="lv sm" id="lv${i}"></div>` : `<label class="f" for="a${i}">${lab(i)}${esc(p.q)}</label><textarea id="a${i}" rows="${cfg.exShow ? 2 : 1}" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}>${esc(st.inputs[i])}</textarea><div class="lv" id="lv${i}"></div>`).join('') +
+    body = q.parts.map((p, i) => q.arrow ? `<div class="arow"><label for="a${i}">${lab(i)}</label><input id="a${i}" type="text" value="${esc(st.inputs[i])}" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}></div><div class="lv sm" id="lv${i}"></div>` : `<label class="f" for="a${i}">${lab(i)}${esc(p.q)}</label><textarea id="a${i}" rows="1" ${cfg.exShow ? `placeholder="${esc(p.a)}"` : ''}>${esc(st.inputs[i])}</textarea><div class="lv" id="lv${i}"></div>`).join('') +
       (cfg.exShow ? '<p class="mine" style="margin-top:12px">답 보기 모드: 채점 없이 답을 보며 따라 쓰는 연습이에요.</p>' : '<button class="btn" id="chk" style="margin-top:12px">채점하기</button>');
   } else {
     const all = st.marks.every(Boolean);
@@ -363,6 +374,7 @@ function showTyped(q) {
   if (!graded) {
     q.parts.forEach((p, i) => $('a' + i).addEventListener('input', e => { st.inputs[i] = e.target.value; if (e.target.tagName === 'TEXTAREA') { e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; } updateLive(q); }));
     app.querySelectorAll('textarea').forEach(t => { if (t.value) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; } });
+    fitPlaceholders();
     if ($('chk')) $('chk').onclick = () => { st.marks = q.parts.map((p, i) => info(p, st.inputs[i]).ok); show(); };
     updateLive(q);
   } else {
