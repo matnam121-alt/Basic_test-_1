@@ -71,17 +71,18 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .bank b{color:var(--sub);font-size:.85rem}
 .mx{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:76px;margin-top:6px}
 .mx svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.mx line{stroke-width:3;stroke-linecap:round}
-.lp{stroke:var(--pri)}.lok{stroke:var(--ok)}.lno{stroke:var(--no)}.lans{stroke:var(--no);opacity:.9}
-.lfix{stroke:var(--ok);opacity:.85}
+.mx line{stroke-width:1.8;stroke-linecap:round}
+.mx line.hl{stroke-width:3.5}
+.lp{stroke:var(--pri)}.lok{stroke:var(--ok)}.lno{stroke:var(--no)}.lans{stroke:var(--no);opacity:.7}
+.lfix{stroke:var(--ok);opacity:.75}
 .mcol{display:flex;flex-direction:column;gap:8px}
 .mi{position:relative;text-align:left;border:2px solid var(--bd);border-radius:10px;padding:7px 8px;background:var(--card);word-break:keep-all;font-size:.85rem;line-height:1.4}
 .mi.has{background:var(--bg)}
 .mi.sel{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)}
 .mi.ok{border-color:var(--ok)}.mi.no{border-color:var(--no)}
 .mi:disabled{color:var(--tx)}
-.dot{position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--pri)}
-.dot.r{right:-6px}.dot.l{left:-6px}
+.dot{position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--pri)}
+.dot.r{right:-5px}.dot.l{left:-5px}
 .cn{color:var(--pri);font-weight:700}
 .prompt u{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .ln{display:block}
@@ -393,7 +394,8 @@ function drawLines(q) {
   const st = S.st[S.i], box = $('mx'), svg = $('mxs'); if (!box || !svg || !st || !st.links) return;
   const bb = box.getBoundingClientRect();
   const dot = (s, i) => { const r = box.querySelector(`.mi[data-s="${s}"][data-i="${i}"] .dot`).getBoundingClientRect(); return [r.left + r.width / 2 - bb.left, r.top + r.height / 2 - bb.top]; };
-  const ln = (l, r, c) => { const [x1, y1] = dot('l', l), [x2, y2] = dot('r', r); return `<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
+  const hl = (l, r) => (st.sel && ((st.sel.s === 'l' && st.sel.i === l) || (st.sel.s === 'r' && st.sel.i === r))) ? ' hl' : '';
+  const ln = (l, r, c) => { const [x1, y1] = dot('l', l), [x2, y2] = dot('r', r); return `<line class="${c}${hl(l, r)}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
   let out = '';
   if (cfg.exShow && !st.graded) q.A.forEach((r, l) => { out += ln(l, r, 'lans'); });
   st.links.forEach((r, l) => {
