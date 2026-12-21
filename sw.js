@@ -1,5 +1,5 @@
 // 온라인이면 최신 파일을 받고, 오프라인이면 저장해 둔 파일을 사용합니다.
-const CACHE = 'study-v13';
+const CACHE = 'study-v15';
 const FILES = ['./', 'index.html', 'questions.js', 'exam.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

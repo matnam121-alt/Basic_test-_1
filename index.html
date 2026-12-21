@@ -56,17 +56,19 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .seg button.on{background:var(--pri);color:var(--on);font-weight:700}
 .bll{margin:6px 0;line-height:2.3}
 .bl{font:inherit;color:var(--tx);background:var(--card);border:0;border-bottom:2px solid var(--pri);border-radius:4px 4px 0 0;padding:2px 4px;text-align:center;margin:0 4px;max-width:100%}
+.bl::placeholder{color:var(--no);opacity:.9;font-weight:600}
 .bl.ok{border-color:var(--ok);background:var(--okbg)}
 .bl.no{border-color:var(--no);background:var(--nobg)}
 .ca{color:var(--ok);font-weight:700;margin-right:4px}
 .bank{border:1px dashed var(--bd);border-radius:10px;padding:8px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .bank b{color:var(--sub);font-size:.85rem}
-.mx{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:46px;margin-top:6px}
+.mx{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:76px;margin-top:6px}
 .mx svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .mx line{stroke-width:3;stroke-linecap:round}
-.lp{stroke:var(--pri)}.lok{stroke:var(--ok)}.lno{stroke:var(--no)}.lfix{stroke:var(--ok);stroke-dasharray:6 5;opacity:.85}
+.lp{stroke:var(--pri)}.lok{stroke:var(--ok)}.lno{stroke:var(--no)}.lans{stroke:var(--no);stroke-dasharray:6 5;opacity:.9}
+.lfix{stroke:var(--ok);stroke-dasharray:6 5;opacity:.85}
 .mcol{display:flex;flex-direction:column;gap:8px}
-.mi{position:relative;text-align:left;border:2px solid var(--bd);border-radius:10px;padding:8px 10px;background:var(--card);word-break:keep-all;font-size:.9rem;line-height:1.4}
+.mi{position:relative;text-align:left;border:2px solid var(--bd);border-radius:10px;padding:7px 8px;background:var(--card);word-break:keep-all;font-size:.85rem;line-height:1.4}
 .mi.has{background:var(--bg)}
 .mi.sel{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)}
 .mi.ok{border-color:var(--ok)}.mi.no{border-color:var(--no)}
@@ -147,7 +149,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 const base = Object.assign({ count: 4, correctFirst: false }, window.MC_CONFIG || {});
-const cfg = Object.assign({ fs: 17, live: true, peek: false, auto: true, mcCount: base.count, mcFirst: base.correctFirst }, store.get('cfg') || {});
+const cfg = Object.assign({ fs: 17, live: true, peek: false, auto: true, exShow: false, mcCount: base.count, mcFirst: base.correctFirst }, store.get('cfg') || {});
 const mc = { get count() { return cfg.mcCount; }, get correctFirst() { return cfg.mcFirst; } };
 const saveCfg = () => store.set('cfg', cfg);
 if ((cfg.v || 0) < 2) { cfg.mcCount = base.count; cfg.mcFirst = base.correctFirst; cfg.v = 2; saveCfg(); }
@@ -249,6 +251,7 @@ function frame(q, inner, typed) {
     <div class="tools"><button class="chip" id="home" aria-label="처음으로">⌂ 처음</button><span class="grow"></span>${fontChips}</div>
     <div class="tools">
       ${typed ? `<button class="chip ${cfg.live ? 'on' : ''}" id="tl" aria-pressed="${cfg.live}">실시간 검사 ${cfg.live ? 'ON' : 'OFF'}</button>` : ''}
+      ${S.mode === 'exam' ? `<button class="chip ${cfg.exShow ? 'on' : ''}" id="tx" aria-pressed="${cfg.exShow}">답 보기 모드 ${cfg.exShow ? 'ON' : 'OFF'}</button>` : ''}
       ${typed ? '' : `<button class="chip ${cfg.auto ? 'on' : ''}" id="ta" aria-pressed="${cfg.auto}">정답 시 자동 넘김 ${cfg.auto ? 'ON' : 'OFF'}</button>`}
       <button class="chip ${cfg.peek ? 'on' : ''}" id="tp" aria-pressed="${cfg.peek}">정답 칸 ${cfg.peek ? 'ON' : 'OFF'}</button>
     </div>
@@ -266,6 +269,7 @@ function frame(q, inner, typed) {
   $('tp').onclick = () => { cfg.peek = !cfg.peek; saveCfg(); $('pk').hidden = !cfg.peek; $('tp').classList.toggle('on', cfg.peek); $('tp').textContent = '정답 칸 ' + (cfg.peek ? 'ON' : 'OFF'); $('tp').setAttribute('aria-pressed', cfg.peek); };
   if (typed) $('tl').onclick = () => { cfg.live = !cfg.live; saveCfg(); $('tl').classList.toggle('on', cfg.live); $('tl').textContent = '실시간 검사 ' + (cfg.live ? 'ON' : 'OFF'); $('tl').setAttribute('aria-pressed', cfg.live); updateLive(q); };
   if (!typed) $('ta').onclick = () => { cfg.auto = !cfg.auto; saveCfg(); clearTimeout(autoTimer); if (S.st[S.i]) S.st[S.i].hint = false; show(); };
+  if (S.mode === 'exam') $('tx').onclick = () => { cfg.exShow = !cfg.exShow; saveCfg(); show(); };
   $('pv').onclick = () => go(-1);
   $('nx').onclick = () => go(1);
 }
@@ -362,6 +366,7 @@ function drawLines(q) {
   const dot = (s, i) => { const r = box.querySelector(`.mi[data-s="${s}"][data-i="${i}"] .dot`).getBoundingClientRect(); return [r.left + r.width / 2 - bb.left, r.top + r.height / 2 - bb.top]; };
   const ln = (l, r, c) => { const [x1, y1] = dot('l', l), [x2, y2] = dot('r', r); return `<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; };
   let out = '';
+  if (cfg.exShow && !st.graded) q.A.forEach((r, l) => { out += ln(l, r, 'lans'); });
   st.links.forEach((r, l) => {
     if (r !== null) out += ln(l, r, (st.graded || cfg.live) ? (r === q.A[l] ? 'lok' : 'lno') : 'lp');
     if (st.graded && r !== q.A[l]) out += ln(l, q.A[l], 'lfix');
@@ -388,7 +393,7 @@ function showExam(q) {
   if (q.bank) body += `<div class="bank"><b>보기</b>${q.bank.map(w => `<button class="chip bk" ${g ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>`;
   body += (q.t || []).map(l => `<div class="bll">${blankLine(l, alts => {
     const i = k++, v = st.vals[i] || '', ok = g && okBlank(alts, v), w = Math.min(16, Math.max(4, Math.max(...alts.map(a => a.length)) * 1.1 + 1.5));
-    return `<input class="bl ${g ? (ok ? 'ok' : 'no') : ''}" data-k="${i}" value="${esc(v)}" ${g ? 'disabled' : ''} style="width:${w}em" aria-label="빈칸 ${i + 1}">${g && !ok ? `<small class="ca">${esc(alts[0])}</small>` : ''}`;
+    return `<input class="bl ${g ? (ok ? 'ok' : 'no') : ''}" data-k="${i}" value="${esc(v)}" ${g ? 'disabled' : cfg.exShow ? `placeholder="${esc(alts[0])}"` : ''} style="width:${w}em" aria-label="빈칸 ${i + 1}">${g && !ok ? `<small class="ca">${esc(alts[0])}</small>` : ''}`;
   })}</div>`).join('');
   if (q.L) {
     const cell = (s, i, t) => `<button class="mi" data-s="${s}" data-i="${i}" ${g ? 'disabled' : ''}>${s === 'r' ? '<i class="dot l"></i>' : `<b>${LABELS[i]}</b> `}${esc(t)}${s === 'l' ? '<i class="dot r"></i>' : ''}</button>`;
