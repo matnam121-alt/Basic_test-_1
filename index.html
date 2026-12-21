@@ -408,7 +408,7 @@ function showExam(q) {
       (g ? '' : '<button class="chip" id="mclr" style="margin-top:10px">선 모두 지우기</button>');
   }
   if (g) body = `<div class="banner ${st.pts === st.max ? 'ok' : 'no'}">${st.pts === st.max ? '✓ 모두 정답' : '✗ 틀린 곳이 있어요'} · ${st.pts} / ${st.max}점</div>` + body;
-  else body += '<button class="btn" id="chk" style="margin-top:14px">채점하기</button>';
+  else body += cfg.exShow ? '<p class="mine" style="margin-top:12px">답 보기 모드: 채점 없이 답을 보며 따라 쓰는 연습이에요.</p>' : '<button class="btn" id="chk" style="margin-top:14px">채점하기</button>';
   frame(q, `<div class="card">${body}</div>`, true);
   if (!g) {
     app.querySelectorAll('.bl').forEach(inp => {
@@ -420,7 +420,7 @@ function showExam(q) {
       const t = (lastIn && ins.includes(lastIn)) ? lastIn : (ins.find(x => !x.value) || ins[0]);
       t.value = b.textContent; t.dispatchEvent(new Event('input')); lastIn = ins[ins.indexOf(t) + 1] || t;
     });
-    $('chk').onclick = () => {
+    if ($('chk')) $('chk').onclick = () => {
       let pts = 0, max = 0;
       bl.forEach((a, i) => { max++; if (okBlank(a, st.vals[i] || '')) pts++; });
       if (q.L) q.A.forEach((r, l) => { max++; if (st.links[l] === r) pts++; });
