@@ -71,8 +71,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .bank b{color:var(--sub);font-size:.85rem}
 .mx{position:relative;display:grid;grid-template-columns:1fr 1fr;column-gap:76px;margin-top:6px}
 .mx svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-.mx line{stroke-width:1.8;stroke-linecap:round}
-.mx line.hl{stroke-width:3.5}
+.mx line{stroke-width:1.2;stroke-linecap:round}
+.mx line.hl{stroke-width:2.8}
 .lp{stroke:var(--pri)}.lok{stroke:var(--ok)}.lno{stroke:var(--no)}.lans{stroke:var(--no);opacity:.7}
 .lfix{stroke:var(--ok);opacity:.75}
 .mcol{display:flex;flex-direction:column;gap:8px}
@@ -81,8 +81,8 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .mi.sel{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri)}
 .mi.ok{border-color:var(--ok)}.mi.no{border-color:var(--no)}
 .mi:disabled{color:var(--tx)}
-.dot{position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--pri)}
-.dot.r{right:-5px}.dot.l{left:-5px}
+.dot{position:absolute;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:var(--pri)}
+.dot.r{right:-4px}.dot.l{left:-4px}
 .cn{color:var(--pri);font-weight:700}
 .prompt u{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .ln{display:block}
@@ -164,10 +164,11 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 const base = Object.assign({ count: 4, correctFirst: false }, window.MC_CONFIG || {});
-const cfg = Object.assign({ fs: 17, live: true, peek: false, auto: true, exShow: false, mcCount: base.count, mcFirst: base.correctFirst }, store.get('cfg') || {});
+const cfg = Object.assign({ fs: 17, live: true, peek: false, auto: true, exShow: true, mcCount: base.count, mcFirst: base.correctFirst }, store.get('cfg') || {});
 const mc = { get count() { return cfg.mcCount; }, get correctFirst() { return cfg.mcFirst; } };
 const saveCfg = () => store.set('cfg', cfg);
 if ((cfg.v || 0) < 2) { cfg.mcCount = base.count; cfg.mcFirst = base.correctFirst; cfg.v = 2; saveCfg(); }
+if (cfg.v < 3) { cfg.exShow = true; cfg.v = 3; saveCfg(); }
 const applyFs = () => { document.documentElement.style.fontSize = cfg.fs + 'px'; };
 applyFs();
 
