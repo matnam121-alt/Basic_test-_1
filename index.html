@@ -231,7 +231,7 @@ function home() {
     <p class="sub">문제 ${Q.length}개 · 인터넷 없이도 풀 수 있어요</p>
     <div class="card set">
       <div class="srow"><span class="sl">범위</span><input id="rf" type="number" inputmode="numeric" min="1" max="${Q.length}" value="1" aria-label="시작 번호"><span>~</span><input id="rt" type="number" inputmode="numeric" min="1" max="${Q.length}" value="${Q.length}" aria-label="끝 번호"><span>번</span><button class="chip" id="rall">전체</button><span class="mine" id="rinfo" hidden></span></div>
-      <div class="srow"><span class="sl">보기</span><div class="seg"><button class="cnt" data-c="1">1개</button><button class="cnt" data-c="2">2개</button><button class="cnt" data-c="3">3개</button><button class="cnt" data-c="4">4개</button></div><button class="chip" id="mf" aria-label="정답 1번 고정"></button></div>
+      <div class="srow"><span class="sl" style="width:auto">객관식 보기</span><div class="seg"><button class="cnt" data-c="1">1개</button><button class="cnt" data-c="2">2개</button><button class="cnt" data-c="3">3개</button><button class="cnt" data-c="4">4개</button></div><button class="chip" id="mf" aria-label="정답 1번 고정"></button></div>
     </div>
     <button class="btn" data-m="mc">객관식으로 풀기<small id="mcsub">보기 ${Math.max(1, mc.count)}개 중 정답 고르기</small></button>
     <button class="btn" data-m="typed">주관식으로 풀기<small>직접 입력하고 자동 채점</small></button>
