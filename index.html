@@ -85,6 +85,11 @@ button:focus-visible,textarea:focus-visible{outline:3px solid var(--pri);outline
 .dot.r{right:-4px}.dot.l{left:-4px}
 .cn{color:var(--pri);font-weight:700}
 .prompt u{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+.mcrow{flex-wrap:nowrap;gap:.5em;font-size:min(.9rem,3.7vw)}
+.mcrow .sl{white-space:nowrap;font-size:1em}
+.mcrow .seg{flex:none}
+.mcrow .seg button{font-size:1em;padding:.35em .75em;min-height:0}
+.mcrow .chip{font-size:1em;padding:.4em .8em;min-height:2.3em;white-space:nowrap;flex:none}
 .ln{display:block}
 .ln+.ln{margin-top:5px}
 .ln b{font-weight:700}
@@ -231,7 +236,7 @@ function home() {
     <p class="sub">문제 ${Q.length}개 · 인터넷 없이도 풀 수 있어요</p>
     <div class="card set">
       <div class="srow"><span class="sl">범위</span><input id="rf" type="number" inputmode="numeric" min="1" max="${Q.length}" value="1" aria-label="시작 번호"><span>~</span><input id="rt" type="number" inputmode="numeric" min="1" max="${Q.length}" value="${Q.length}" aria-label="끝 번호"><span>번</span><button class="chip" id="rall">전체</button><span class="mine" id="rinfo" hidden></span></div>
-      <div class="srow"><span class="sl" style="width:auto">객관식 보기</span><div class="seg"><button class="cnt" data-c="1">1개</button><button class="cnt" data-c="2">2개</button><button class="cnt" data-c="3">3개</button><button class="cnt" data-c="4">4개</button></div><button class="chip" id="mf" aria-label="정답 1번 고정"></button></div>
+      <div class="srow mcrow"><span class="sl" style="width:auto">객관식 보기</span><div class="seg"><button class="cnt" data-c="1">1개</button><button class="cnt" data-c="2">2개</button><button class="cnt" data-c="3">3개</button><button class="cnt" data-c="4">4개</button></div><button class="chip" id="mf" aria-label="정답 1번 고정"></button></div>
     </div>
     <button class="btn" data-m="mc">객관식으로 풀기<small id="mcsub">보기 ${Math.max(1, mc.count)}개 중 정답 고르기</small></button>
     <button class="btn" data-m="typed">주관식으로 풀기<small>직접 입력하고 자동 채점</small></button>
