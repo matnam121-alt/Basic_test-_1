@@ -239,7 +239,7 @@ function home() {
     </div>
     <button class="btn" data-m="mc">객관식형 문제<small id="mcsub">보기 ${Math.max(1, mc.count)}개 중 정답 고르기 · 총 ${Q.length}문제</small></button>
     <button class="btn" data-m="typed">주관식형 문제<small>직접 입력하고 자동 채점 · 총 ${Q.length}문제</small></button>
-    ${EX.length ? `<button class="btn" data-m="exam">괄호 및 줄 잇기형 문제<small>빈칸 채우기 + 선 잇기 · 총 ${EX.length}문제</small></button>` : ''}
+    ${EX.length ? `<button class="btn" data-m="exam">괄호 및 선 긋기형 문제<small>빈칸 채우기 + 선 긋기 · 총 ${EX.length}문제</small></button>` : ''}
     <label class="chk"><input type="checkbox" id="shuf"> 문제 순서 섞기 (기본: 1번부터 순서대로)</label>
     ${standalone() ? '' : '<button class="btn alt" id="ib" style="margin-bottom:10px">바탕화면에 설치하기<small>홈 화면에 시험공부 아이콘 만들기</small></button>'}
     ${last.length ? `<button class="btn alt" id="rw">지난번 틀린 문제만 다시 (${last.length}개)<small>객관식으로 시작합니다</small></button>` : ''}`;

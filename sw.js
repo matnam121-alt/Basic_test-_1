@@ -1,9 +1,14 @@
-// 온라인이면 최신 파일을 받고, 오프라인이면 저장해 둔 파일을 사용합니다.
-const CACHE = 'study-v32';
+// 온라인이면 최신 파일을 받고(3초 안에), 느리거나 오프라인이면 저장해 둔 파일을 씁니다.
+const CACHE = 'study-v33';
 const FILES = ['./', 'index.html', 'questions.js', 'exam.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // 파일 하나가 없어도 설치가 실패하지 않도록 하나씩 저장합니다.
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {}))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -15,14 +20,13 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request)
+    Promise.race([fetch(e.request), new Promise((_, no) => setTimeout(no, 3000))])
       .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
+        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
         return res;
       })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('index.html')))
+      .catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match('index.html')))
   );
 });
